@@ -1,12 +1,11 @@
-from skimage import color
-from skimage.util import img_as_ubyte
-from skimage.util import img_as_float
-from skimage.filters import prewitt
-from skimage.filters import threshold_otsu
-from skimage.filters import median
 import time
+
 import cv2
-import numpy as np
+import numpy
+from skimage import color
+from skimage.filters import median, prewitt, threshold_otsu
+from skimage.util import img_as_ubyte
+
 
 def show_in_moved_window(win_name, img, x, y):
     """
@@ -24,6 +23,16 @@ def process_gray_image(img):
     """
     # Do something here:
     proc_img = img.copy()
+
+    footprint = numpy.ones([5, 5])
+    proc_img = median(proc_img, footprint)
+
+    proc_img = prewitt(proc_img)
+
+    otsu = threshold_otsu(proc_img)
+
+    proc_img = [[255 if pixel > otsu else 0 for pixel in row] for row in proc_img]
+
     return img_as_ubyte(proc_img)
 
 
@@ -85,11 +94,11 @@ def capture_from_camera_and_show_images():
         cv2.putText(new_frame, str_out, (100, 100), font, 1, 255, 1)
 
         # Display the resulting frame
-        show_in_moved_window('Input', new_frame, 0, 10)
-        show_in_moved_window('Input gray', new_image_gray, 600, 10)
-        show_in_moved_window('Processed image', proc_img, 1200, 10)
+        show_in_moved_window("Input", new_frame, 0, 10)
+        show_in_moved_window("Input gray", new_image_gray, 600, 10)
+        show_in_moved_window("Processed image", proc_img, 1200, 10)
 
-        if cv2.waitKey(1) == ord('q'):
+        if cv2.waitKey(1) == ord("q"):
             stop = True
 
     print("Stopping image loop")
@@ -97,5 +106,5 @@ def capture_from_camera_and_show_images():
     cv2.destroyAllWindows()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     capture_from_camera_and_show_images()

@@ -1,8 +1,9 @@
-from skimage import color
-from skimage.util import img_as_ubyte
-from skimage.util import img_as_float
 import time
+
 import cv2
+import numpy as np
+from skimage import color
+from skimage.util import img_as_float, img_as_ubyte
 
 
 def show_in_moved_window(win_name, img, x, y):
@@ -14,25 +15,60 @@ def show_in_moved_window(win_name, img, x, y):
     cv2.imshow(win_name, img)
 
 
-def process_gray_image(img):
-    """
-    Do a simple processing of an input gray scale image and return the processed image.
-    # https://scikit-image.org/docs/stable/user_guide/data_types.html#image-processing-pipeline
-    """
-    img_float = img_as_float(img)
-    img_proc = 1 - img_float
-    return img_as_ubyte(img_proc)
+def gamma_map(img, gamma):
+    input_image = img_as_float(img)
+
+    output_image = np.power(input_image, gamma)
+
+    return img_as_ubyte(output_image)
 
 
-def process_rgb_image(img):
-    """
-    Simple processing of a color (RGB) image
-    """
-    # Copy the image information so we do not change the original image
+def process_blue(img):
     proc_img = img.copy()
-    r_comp = proc_img[:, :, 0]
-    proc_img[:, :, 0] = 1 - r_comp
-    return proc_img
+
+    return detect_dtu_signs(proc_img, "blue")
+
+
+def process_red(img):
+    proc_img = img.copy()
+
+    return detect_dtu_signs(proc_img, "red")
+
+
+def detect_dtu_signs(im_org, type):
+    r_comp = im_org[:, :, 0]
+    g_comp = im_org[:, :, 1]
+    b_comp = im_org[:, :, 2]
+
+    hsv_img = color.rgb2hsv(im_org)
+    hue = hsv_img[:, :, 0]
+    saturation = hsv_img[:, :, 1]
+    value = hsv_img[:, :, 2]
+
+    if type == "blue":
+        rgb_segm = (
+            (r_comp < 10)
+            & (g_comp > 85)
+            & (g_comp < 105)
+            & (b_comp > 180)
+            & (b_comp < 200)
+        )
+        # hsv_segm = (hue > 0.50) & (hue < 0.70) & (saturation > 0.50) & (value > 0.20)
+    elif type == "red":
+        rgb_segm = (
+            (r_comp > 110)
+            & (r_comp < 180)
+            & (g_comp > 16)
+            & (g_comp < 64)
+            & (b_comp > 6)
+            & (b_comp < 67)
+        )
+        # hsv_segm = ((hue < 0.05) | (hue > 0.95)) & (saturation > 0.30) & (value > 0.20)
+    else:
+        raise ValueError("type must be 'blue' or 'red'")
+
+    segm = rgb_segm  # & hsv_segm
+    return segm
 
 
 def capture_from_camera_and_show_images():
@@ -53,7 +89,6 @@ def capture_from_camera_and_show_images():
     old_time = time.perf_counter()
     fps = 0
     stop = False
-    process_rgb = False
     while not stop:
         ret, new_frame = cap.read()
         if not ret:
@@ -62,13 +97,17 @@ def capture_from_camera_and_show_images():
 
         # Change from OpenCV BGR to scikit image RGB
         new_image = new_frame[:, :, ::-1]
-        new_image_gray = color.rgb2gray(new_image)
-        if process_rgb:
-            proc_img = process_rgb_image(new_image)
-            # convert back to OpenCV BGR to show it
-            proc_img = proc_img[:, :, ::-1]
-        else:
-            proc_img = process_gray_image(new_image_gray)
+        procy = process_red(new_image)
+        proc_img = process_blue(new_image)
+
+        proc_img = cv2.cvtColor(
+            proc_img.astype(np.uint8) * 255,
+            cv2.COLOR_GRAY2BGR,
+        )
+        procy = cv2.cvtColor(
+            procy.astype(np.uint8) * 255,
+            cv2.COLOR_GRAY2BGR,
+        )
 
         # update FPS - but do it slowly to avoid fast changing number
         new_time = time.perf_counter()
@@ -82,11 +121,11 @@ def capture_from_camera_and_show_images():
         cv2.putText(new_frame, str_out, (100, 100), font, 1, 255, 1)
 
         # Display the resulting frame
-        show_in_moved_window('Input', new_frame, 0, 10)
-        show_in_moved_window('Input gray', new_image_gray, 600, 10)
-        show_in_moved_window('Processed image', proc_img, 1200, 10)
+        show_in_moved_window("Input", new_frame, -500, 10)
+        show_in_moved_window("red", procy, 600, 10)
+        show_in_moved_window("blue", proc_img, 1200, 10)
 
-        if cv2.waitKey(1) == ord('q'):
+        if cv2.waitKey(1) == ord("q"):
             stop = True
 
     print("Stopping image loop")
@@ -94,5 +133,5 @@ def capture_from_camera_and_show_images():
     cv2.destroyAllWindows()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     capture_from_camera_and_show_images()

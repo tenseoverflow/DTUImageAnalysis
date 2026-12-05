@@ -1,8 +1,8 @@
+import math
 import time
+
 import cv2
 from skimage.transform import swirl
-from skimage.transform import rotate
-import math
 
 
 def show_in_moved_window(win_name, img, x, y):
@@ -18,7 +18,11 @@ def process_rgb_image(img, counter):
     """
     Simple processing of a color (RGB) image
     """
-    return rotate(img, counter)
+    str = math.sin(counter / 10) * 10
+
+    rad = 2000
+
+    return swirl(img, strength=str, radius=rad)
 
 
 def capture_from_camera_and_show_images():
@@ -68,10 +72,10 @@ def capture_from_camera_and_show_images():
         cv2.putText(new_frame, str_out, (100, 100), font, 1, 255, 1)
 
         # Display the resulting frame
-        show_in_moved_window('Input', new_frame, 0, 10)
-        show_in_moved_window('Processed image', proc_img, 1200, 10)
+        show_in_moved_window("Input", new_frame, 0, 10)
+        show_in_moved_window("Processed image", proc_img, 200, 10)
 
-        if cv2.waitKey(1) == ord('q'):
+        if cv2.waitKey(1) == ord("q"):
             stop = True
 
     print("Stopping image loop")
@@ -79,5 +83,5 @@ def capture_from_camera_and_show_images():
     cv2.destroyAllWindows()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     capture_from_camera_and_show_images()
