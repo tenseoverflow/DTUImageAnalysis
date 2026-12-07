@@ -1,5 +1,6 @@
 import numpy as np
 
+
 def LDA(X, y):
     """
     Linear Discriminant Analysis.
@@ -21,7 +22,7 @@ def LDA(X, y):
 
     Last modified: 11/11/22, mcbo@dtu.dk
     """
-    
+
     # Determine size of input data
     n, m = X.shape
     # Discover and count unique class labels
@@ -29,34 +30,36 @@ def LDA(X, y):
     k = len(class_label)
 
     # Initialize
-    n_group     = np.zeros((k,1))     # Group counts
-    group_mean  = np.zeros((k,m))     # Group sample means
-    pooled_cov  = np.zeros((m,m))     # Pooled covariance
-    W          = np.zeros((k,m+1))    # Model coefficients
+    n_group = np.zeros((k, 1))  # Group counts
+    group_mean = np.zeros((k, m))  # Group sample means
+    pooled_cov = np.zeros((m, m))  # Pooled covariance
+    W = np.zeros((k, m + 1))  # Model coefficients
 
     for i in range(k):
         # Establish location and size of each class
-        group      = np.squeeze(y == class_label[i])
-        n_group[i]  = np.sum(group.astype(np.double))
-        
+        group = np.squeeze(y == class_label[i])
+        n_group[i] = np.sum(group.astype(np.double))
+
         # Calculate group mean vectors
-        group_mean[i,:] = np.mean(X[group,:], axis = 0)
-        
+        group_mean[i, :] = np.mean(X[group, :], axis=0)
+
         # Accumulate pooled covariance information
-        pooled_cov = pooled_cov + ((n_group[i] - 1) / (n - k) ) * np.cov(X[group,:], rowvar = False)
-    
+        pooled_cov = pooled_cov + ((n_group[i] - 1) / (n - k)) * np.cov(
+            X[group, :], rowvar=False
+        )
+
     # Assign prior probabilities
     prior_prob = n_group / n
 
     # Loop over classes to calculate linear discriminant coefficients
     for i in range(k):
         # Intermediate calculation for efficiency
-        temp = group_mean[i,:][np.newaxis] @ np.linalg.inv(pooled_cov)
-        
+        temp = group_mean[i, :][np.newaxis] @ np.linalg.inv(pooled_cov)
+
         # Constant
-        W[i,0] = -0.5 * temp @ group_mean[i,:].T + np.log(prior_prob[i])
-        
+        W[i, 0] = (-0.5 * temp @ group_mean[i, :].T + np.log(prior_prob[i])).item()
+
         # Linear
-        W[i,1:] = temp
+        W[i, 1:] = temp
 
     return W
