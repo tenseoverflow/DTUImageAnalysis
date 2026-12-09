@@ -1,0 +1,3 @@
+[submodule "DTUImageAnalysisOrg"]
+	path = DTUImageAnalysisOrg
+	url = https://github.com/DTUImageAnalysisOrg/DTUImageAnalysis.git
